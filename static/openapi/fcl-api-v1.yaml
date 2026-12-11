@@ -465,14 +465,20 @@ paths:
                     uuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
                     name: "Plasmid A"
                     expected_length: 4500
+                    status: null
+                    history: []
                   - number: 2
                     uuid: "b2c3d4e5-f6a7-8901-bcde-f12345678901"
                     name: "Plasmid B"
                     expected_length: null
+                    status: null
+                    history: []
                   - number: 3
                     uuid: "c3d4e5f6-a7b8-9012-cdef-012345678902"
                     name: "Plasmid C"
                     expected_length: 3200
+                    status: null
+                    history: []
         "401":
           $ref: "#/components/responses/Unauthorized"
         "409":
@@ -493,6 +499,9 @@ paths:
 
         `results_download_url` is populated once `fulfillment_status` reaches
         `fulfilled` or `partially_fulfilled`.
+
+        Each sample's lab progress is in its `status` and `history` fields
+        (see `OrderSample`).
       parameters:
         - $ref: "#/components/parameters/order_number"
       responses:
@@ -519,6 +528,10 @@ paths:
                         uuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
                         name: "Plasmid A"
                         expected_length: 4500
+                        status: "arrayed"
+                        history:
+                          - status: "arrayed"
+                            time: "2026-01-16T13:00:00Z"
                 fulfilled:
                   summary: Order with results available
                   value:
@@ -535,6 +548,18 @@ paths:
                         uuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
                         name: "Plasmid A"
                         expected_length: 4500
+                        status: "completed"
+                        history:
+                          - status: "arrayed"
+                            time: "2026-01-16T13:00:00Z"
+                          - status: "will_be_repeated"
+                            time: "2026-01-17T09:00:00Z"
+                            qc_note: "low coverage"
+                          - status: "arrayed"
+                            time: "2026-01-17T13:00:00Z"
+                          - status: "completed"
+                            time: "2026-01-18T09:00:00Z"
+                            qc_note: "pass"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "409":
@@ -1183,6 +1208,8 @@ components:
         - uuid
         - name
         - expected_length
+        - status
+        - history
       properties:
         number:
           type: integer
@@ -1201,6 +1228,56 @@ components:
           type: ['null', 'integer']
           description: Expected sequence length in base pairs, if provided at cart time.
           examples: [4500, null]
+        status:
+          type: ['null', 'string']
+          description: >
+            Current lab status of the sample: the `status` of the last `history` entry.
+            `null` when `history` is empty , meaning we haven't started processing the sample yet.
+          examples: ["completed", null]
+        history:
+          type: array
+          description: >
+            The sample's lab statuses, oldest first. A sample may go through
+            several sequencing attempts; each attempt starts with `arrayed`.
+          items:
+            $ref: "#/components/schemas/SampleStatusEntry"
+
+    SampleStatusEntry:
+      type: object
+      description: >
+        One step in a sample's lab processing.
+
+
+        | Status | Meaning |
+        |---|---|
+        | `arrayed` | Placed on a sequencing plate. Starts an attempt. |
+        | `completed` | Sequencing and analysis completed. Check `qc_note` and your results for the outcome. |
+        | `pending` | Awaiting manual review before an outcome is decided. |
+        | `will_be_repeated` | Will be sequenced again; the next attempt starts with `arrayed`. |
+
+
+        New statuses may be added: ignore statuses and fields you don't recognise, and don't
+        assume a strict order. An order is `fulfilled` when all of its samples
+        are `completed`, and `partially_fulfilled` when some are.
+      required:
+        - status
+        - time
+      properties:
+        status:
+          type: string
+          description: Lab status. See the table above.
+          examples: ["arrayed", "completed", "pending", "will_be_repeated"]
+        time:
+          type: string
+          format: date-time
+          description: When the sample reached this status.
+          examples: ["2026-01-16T13:00:00Z"]
+        qc_note:
+          type: string
+          description: >
+            Lab QC note. Present only for `completed`, `pending` and `will_be_repeated`;
+            may be empty.
+          examples: ["low coverage", "pass"]
 
     # ------------------------------------------------------------------
     # Sample data
