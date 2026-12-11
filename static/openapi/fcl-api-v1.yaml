@@ -454,6 +454,7 @@ paths:
               example:
                 number: 1042
                 placed_time: "2026-01-15T10:05:00Z"
+                arrived_time: null
                 product_id: "WJ8X78"
                 product_quantity: 3
                 fulfillment_status: "unfulfilled"
@@ -517,6 +518,7 @@ paths:
                   value:
                     number: 1042
                     placed_time: "2026-01-15T10:05:00Z"
+                    arrived_time: "2026-01-16T09:30:00Z"
                     product_id: "WJ8X78"
                     product_quantity: 1
                     fulfillment_status: "unfulfilled"
@@ -537,6 +539,7 @@ paths:
                   value:
                     number: 1042
                     placed_time: "2026-01-15T10:05:00Z"
+                    arrived_time: "2026-01-16T09:30:00Z"
                     product_id: "WJ8X78"
                     product_quantity: 1
                     fulfillment_status: "fulfilled"
@@ -1148,6 +1151,7 @@ components:
       required:
         - number
         - placed_time
+        - arrived_time
         - product_id
         - product_quantity
         - fulfillment_status
@@ -1165,6 +1169,11 @@ components:
           format: date-time
           description: Time the order was placed.
           examples: ["2026-01-15T10:05:00Z"]
+        arrived_time:
+          type: ['null', 'string']
+          format: date-time
+          description: Time the samples arrived at the FCL lab. Null until received.
+          examples: ["2026-01-16T09:30:00Z"]
         product_id:
           type: string
           description: ID of the ordered product.
