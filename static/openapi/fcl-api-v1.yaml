@@ -552,14 +552,14 @@ paths:
                         history:
                           - status: "arrayed"
                             time: "2026-01-16T13:00:00Z"
-                          - status: "repeating"
+                          - status: "will_be_repeated"
                             time: "2026-01-17T09:00:00Z"
                             qc_note: "low coverage"
                           - status: "arrayed"
                             time: "2026-01-17T13:00:00Z"
                           - status: "completed"
                             time: "2026-01-18T09:00:00Z"
-                            qc_note: ""
+                            qc_note: "pass"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "409":
@@ -1232,7 +1232,7 @@ components:
           type: ['null', 'string']
           description: >
             Current lab status of the sample: the `status` of the last `history` entry.
-            `null` when `history` is empty (the sample is not yet in lab processing).
+            `null` when `history` is empty , meaning we haven't started processing the sample yet.
           examples: ["completed", null]
         history:
           type: array
@@ -1253,11 +1253,10 @@ components:
         | `arrayed` | Placed on a sequencing plate. Starts an attempt. |
         | `completed` | Sequencing and analysis completed. Check `qc_note` and your results for the outcome. |
         | `pending` | Awaiting manual review before an outcome is decided. |
-        | `repeating` | Will be sequenced again; the next attempt starts with `arrayed`. |
+        | `will_be_repeated` | Will be sequenced again; the next attempt starts with `arrayed`. |
 
 
-        New statuses may be added (for example to separate successful and failed
-        outcomes): ignore statuses and fields you don't recognise, and don't
+        New statuses may be added: ignore statuses and fields you don't recognise, and don't
         assume a strict order. An order is `fulfilled` when all of its samples
         are `completed`, and `partially_fulfilled` when some are.
       required:
@@ -1267,7 +1266,7 @@ components:
         status:
           type: string
           description: Lab status. See the table above.
-          examples: ["arrayed", "completed", "pending", "repeating"]
+          examples: ["arrayed", "completed", "pending", "will_be_repeated"]
         time:
           type: string
           format: date-time
@@ -1276,9 +1275,9 @@ components:
         qc_note:
           type: string
           description: >
-            Lab QC note. Present only for `completed`, `pending` and `repeating`;
+            Lab QC note. Present only for `completed`, `pending` and `will_be_repeated`;
             may be empty.
-          examples: ["low coverage", ""]
+          examples: ["low coverage", "pass"]
 
     # ------------------------------------------------------------------
     # Sample data
