@@ -6,6 +6,10 @@ sidebar_position: 4
 
 # Webhooks
 
+:::info
+Coming soon!
+:::
+
 A webhook is a URL that receives an HTTP `POST` for each event on your account,
 such as an order being placed.
 
@@ -14,15 +18,19 @@ such as an order being placed.
 Webhooks are managed from the web app. Add a webhook by entering its URL. The
 URL must use `https` and resolve to a public address.
 
-When a webhook is created, its secret (`whsec_...`) is displayed. Store it
-securely: it is only displayed once. To rotate it, create a new webhook, update
-your integration, then delete the old one.
+When a webhook is created, its secret (`whsec_...`) is displayed. Only FCL and
+you know it. Every request to your webhook is signed with it, so you can check
+that the request really comes from FCL and that its body was not changed on the
+way (see [Verifying requests](#verifying-requests)). Without this check,
+anyone who finds your URL could send you fake events.
+
+Store the secret securely: it is only displayed once. To rotate it, create a
+new webhook, update your integration, then delete the old one.
 
 Each webhook receives every event type that happens after it is created.
 
 Use **Ping** to send a `ping` event to a webhook and see the response status
-or error. Pings are sent once and not retried, and their ids start with
-`ping_`.
+or error. Pings are sent once and not retried.
 
 ## Events
 
