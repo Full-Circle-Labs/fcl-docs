@@ -310,6 +310,8 @@ paths:
                     - name: "Plasmid B"
                     - name: "Plasmid C"
                       length: 3200
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "409":
@@ -480,6 +482,8 @@ paths:
                     expected_length: 3200
                     status: null
                     history: []
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "409":
@@ -588,8 +592,8 @@ paths:
           `error.code: "purchase_order_not_allowed"` or `"purchase_order_locked"`.
           An empty value returns `"empty_purchase_order"`.
 
-        A malformed body (invalid JSON, or a field of the wrong type such as
-        `"purchase_order": null`) returns `500` with `error.code: "internal_server_error"`.
+        A field of the wrong type (such as `"purchase_order": null`) returns
+        `400` with `error.code: "invalid_request"` and an `error.message`.
       parameters:
         - $ref: "#/components/parameters/order_number"
       requestBody:
@@ -608,6 +612,8 @@ paths:
               schema:
                 type: object
               example: {}
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "409":
@@ -1328,6 +1334,7 @@ components:
               type: string
               description: Machine-readable error code.
               examples:
+                - invalid_request
                 - account_not_found
                 - product_not_found
                 - cart_not_found
@@ -1342,6 +1349,12 @@ components:
                 - empty_purchase_order
                 - purchase_order_not_allowed
                 - purchase_order_locked
+            message:
+              type: string
+              description: >
+                Human-readable details, for debugging. Present only for some
+                errors, such as `invalid_request`. Don't parse it: it may change.
+              examples: ["optional field 'purchase_order': expected str"]
 
   parameters:
     product_id:
@@ -1368,6 +1381,19 @@ components:
       scheme: bearer
 
   responses:
+    BadRequest:
+      description: >
+        The request body has a field of the wrong type or a missing required
+        field. `error.code` is `invalid_request` and `error.message` says which
+        field.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AppError"
+          example:
+            error:
+              code: "invalid_request"
+              message: "optional field 'purchase_order': expected str"
     Unauthorized:
       description: API key is missing, invalid, or has the wrong audience.
       headers:
