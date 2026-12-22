@@ -1,0 +1,90 @@
+---
+title: Webhooks
+description: Receive an HTTP POST when an event happens on your account.
+sidebar_position: 4
+---
+
+# Webhooks
+
+A webhook is a URL that receives an HTTP `POST` for each event on your account,
+such as an order being placed.
+
+## Managing webhooks
+
+Webhooks are managed from the web app. Add a webhook by entering its URL. The
+URL must use `https` and resolve to a public address.
+
+When a webhook is created, its secret (`whsec_...`) is displayed. Store it
+securely: it is only displayed once. To rotate it, create a new webhook, update
+your integration, then delete the old one.
+
+Each webhook receives every event type that happens after it is created.
+
+Use **Ping** to send a `ping` event to a webhook and see the response status
+or error. Pings are sent once and not retried, and their ids start with
+`ping_`.
+
+## Events
+
+Each request body is one event:
+
+```json
+{
+  "id": "fe6j6r",
+  "type": "order_placed",
+  "created_time": "2026-12-22T10:00:00Z",
+  "data": { "order": { ... } }
+}
+```
+
+| Field          | Description                                             |
+|----------------|---------------------------------------------------------|
+| `id`           | Unique event id. The same across retries and webhooks.  |
+| `type`         | Event type, see below.                                  |
+| `created_time` | When the event happened.                                |
+| `data`         | Event-specific payload.                                 |
+
+### Event types
+
+| Type           | Sent when                                       | `data`                                          |
+|----------------|-------------------------------------------------|-------------------------------------------------|
+| `order_placed` | An order is placed, from the web app or the API, with any payment method. | `order`: same as `GET /orders/{order_number}`. |
+| `ping`         | A ping is sent from the web app.                | `webhook`: `id`, `created_time`, `url`.         |
+
+`data` is a snapshot at the time of the event. To get the current state, fetch
+the resource from the API.
+
+New event types and fields may be added at any time. Ignore event types and
+fields you don't know.
+
+## Delivery
+
+- A request succeeds when your URL responds with a `2xx` status within 10
+  seconds. Redirects are not followed.
+- Failed requests are retried with increasing delays, from 1 minute up to
+  24 hours, for up to 3 days after the event happened. Then they are dropped.
+- The same event may be sent more than once. Deduplicate on `id`.
+- Events may arrive out of order. Use `created_time` to order them.
+
+Respond quickly with a `2xx` and process the event afterwards.
+
+## Verifying requests
+
+Requests are signed following [Standard Webhooks](https://www.standardwebhooks.com/).
+Always verify them with the webhook secret before trusting the body.
+
+| Header              | Value                                 |
+|---------------------|---------------------------------------|
+| `webhook-id`        | Event `id`.                           |
+| `webhook-timestamp` | Unix time (seconds) of the attempt.   |
+| `webhook-signature` | `v1,<base64 HMAC-SHA256>`             |
+
+The signature is the HMAC-SHA256 of `{webhook-id}.{webhook-timestamp}.{body}`,
+keyed with the base64-decoded part of the secret after `whsec_`. Compare
+signatures in constant time and reject old timestamps to prevent replays.
+
+The body uses FCL API conventions rather than the payload structure suggested
+by Standard Webhooks. This does not affect verification.
+
+Any [Standard Webhooks library](https://github.com/standard-webhooks/standard-webhooks/tree/main/libraries)
+can verify requests. Pass it the raw request body, not re-encoded JSON.
